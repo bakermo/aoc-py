@@ -72,26 +72,16 @@ def is_valid_bounds(p1, p2, p3, p4, borders):
 
     for c in range(mincol, maxcol + 1):
         # go right
-        pos = utils.Position(pos.row, c)
-        if pos in borders:
+        pos_top = utils.Position(minrow, c)
+        pos_bot = utils.Position(maxrow, c)
+        if pos_top in borders or pos_bot in borders:
             return False
 
     for r in range(minrow, maxrow + 1):
         # go down
-        pos = utils.Position(r, pos.col)
-        if pos in borders:
-            return False
-
-    for c in range(maxcol, mincol - 1, -1):
-        # go left
-        pos = utils.Position(pos.row, c)
-        if pos in borders:
-            return False
-
-    for r in range(maxrow, minrow - 1, -1):
-        # go up
-        pos = utils.Position(r, pos.col)
-        if pos in borders:
+        pos_left = utils.Position(r, mincol)
+        pos_right = utils.Position(r, maxcol)
+        if pos_left in borders or pos_right in borders:
             return False
 
     return True
@@ -126,36 +116,51 @@ def part_two(input: Sequence[str]):
     largest_area = 0
     iteration = 0
     checked = set()
+
+    areas = list()
     for p1 in positions:
         for p2 in positions:
-            if (p1, p2) in checked or (p2, p1) in checked:
-                continue
-            checked.add((p1, p2))
-            iteration += 1
+            # iteration += 1
             # print(iteration)
 
             if p1 != p2:
                 area = (abs(p2.row - p1.row) + 1) * (abs(p2.col - p1.col) + 1)
+                areas.append((area, p1, p2))
 
-                # TOMORROW TRY RAYCASTING!
+    print("areas calculated")
+    areas.sort(reverse=True)
 
-                if area > largest_area:
-                    # we can save some time here by only checking validity
-                    # of new ones that we know are larger
+    for a in areas:
+        area = a[0]
+        p1 = a[1]
+        p2 = a[2]
+        iteration += 1
+        if iteration % 1000 == 0:
+            print(iteration, largest_area)
 
-                    p3 = utils.Position(p2.row, p1.col)
-                    p4 = utils.Position(p1.row, p2.col)
-                    if is_valid_bounds(p1, p2, p3, p4, borders):
-                        # print(f"p1 {p1} p2 {p2} t1 {p3} t2 {p4}")
+        if (p1, p2) in checked or (p2, p1) in checked:
+            continue
+        checked.add((p1, p2))
 
-                        largest_area = area
-                        largest = (p1, p2)
+        if area > largest_area:
+            # we can save some time here by only checking validity
+            # of new ones that we know are larger
 
+            p3 = utils.Position(p2.row, p1.col)
+            p4 = utils.Position(p1.row, p2.col)
+            checked.add((p3, p4))
+            checked.add((p4, p3))
+            if is_valid_bounds(p1, p2, p3, p4, borders):
+                # print(f"p1 {p1} p2 {p2} t1 {p3} t2 {p4}")
+
+                largest_area = area
+                largest = (p1, p2)
+                break
     print(largest)
     return largest_area
 
 
-is_test = True
+is_test = False
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
