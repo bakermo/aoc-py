@@ -16,19 +16,15 @@ def part_one(input: Sequence[str]):
 
     for row in range(0, len(grid)):
         for column in range(0, len(grid[0])):
-            if grid[row][column] == "#":
+            if match_found(grid, row, column):
                 for nextCol in range(column + 1, len(grid[0])):
-                    if not utils.is_in_bounds(grid, row, nextCol):
-                        break;
-                    if grid[row][nextCol] == "#":
+                    if match_found(grid, row, nextCol):
                         # we found a potential corner
                         dist = nextCol - column
                         nextRow = row + dist
-                       
-                        if (utils.is_in_bounds(grid, nextRow, column) 
-                            and utils.is_in_bounds(grid, nextRow, nextCol) 
-                            and grid[nextRow][column] == '#'
-                            and grid[nextRow][nextCol] == '#'):
+
+                        if (match_found(grid, nextRow, column) 
+                            and match_found(grid, nextRow, nextCol)):
                             # then we have a square
                             result += 1
     return result
@@ -46,12 +42,11 @@ def part_two(input: Sequence[str]):
     # will come back later and study a more optimal solution
     for row in range(0, len(grid)):
         for column in range(0, len(grid[0])):
-            if grid[row][column] == "#":
+            if match_found(grid, row, column):
                 # we still follow strategy of working down and to the right
                 for nextRow in range(row, len(grid)):
                     for nextCol in range(column + 1, len(grid[0])):
-                        if not utils.is_in_bounds(grid, nextRow, nextCol):
-                            break;
+                        # we've got 2 corners to test for a square now
                         if match_found(grid, nextRow, nextCol):
                             run = nextCol - column
                             rise = nextRow - row
@@ -59,7 +54,7 @@ def part_two(input: Sequence[str]):
                             # because we rotate now, to find the 
                             # next row/column we actually flip
                             # the rise and the run to calculate the 
-                            # next possible corner
+                            # other two possible corners
                             rightRow = nextRow + run
                             rightCol = nextCol - rise
                             leftRow = row + run
