@@ -7,10 +7,30 @@ from aoc_py_utils import utils
 from collections.abc import Sequence
 
 
+
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
+    grid = utils.get_grid(input)
+    #utils.print_grid(grid)
     result = 0
 
+    for row in range(0, len(grid)):
+        for column in range(0, len(grid[0])):
+            if grid[row][column] == "#":
+                for nextCol in range(column + 1, len(grid[0])):
+                    if not utils.is_in_bounds(grid, row, nextCol):
+                        break;
+                    if grid[row][nextCol] == "#":
+                        # we found a potential corner
+                        dist = nextCol - column
+                        nextRow = row + dist
+                       
+                        if (utils.is_in_bounds(grid, nextRow, column) 
+                            and utils.is_in_bounds(grid, nextRow, nextCol) 
+                            and grid[nextRow][column] == '#'
+                            and grid[nextRow][nextCol] == '#'):
+                            # then we have a square
+                            result += 1
     return result
 
 
@@ -21,7 +41,7 @@ def part_two(input: Sequence[str]):
     return result
 
 
-is_test = True
+is_test = False
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
