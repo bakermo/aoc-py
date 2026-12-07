@@ -93,9 +93,23 @@ def print_grid(grid: Sequence[Sequence[str]]):
         print("".join(row))
     print('\n')
 
+def flip_up_down(grid: Sequence[Sequence[str]]):
+    return [list(row) for row in reversed(grid)]
+
+def flip_left_right(grid: Sequence[Sequence[str]]):
+    return [list(reversed(row)) for row in grid]
 
 def is_in_bounds(grid: Sequence[Sequence[str]], row, col):
     return row >= 0 and row < len(grid) and col >= 0 and col < len(grid[0])
+
+def rotate_cw(grid: Sequence[Sequence[str]]) -> list[list[str]]:
+    return [list(row) for row in zip(*reversed(grid))]
+
+def rotate_ccw(grid: Sequence[Sequence[str]]) -> list[list[str]]:
+    return [list(row) for row in reversed(list(zip(*grid)))]
+
+def rotate_180(grid: Sequence[Sequence[str]]) -> list[list[str]]:
+    return [list(reversed(row)) for row in reversed(grid)]
 
 
 def get_columns(input: Sequence[str]):
