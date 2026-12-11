@@ -8,6 +8,23 @@ from aoc_py_utils import utils
 from collections.abc import Sequence
 from z3 import Real, Solver, sat
 
+# MB: I knew I needed to use z3, but I used Gemini to write 
+# basically all of this z3 setup for me. Its cheating but
+# I'm not familiar with the libary and I'll own the cheating here.
+# Every year there is one of these problems where you have to
+# either build your own Guass Jordan Elimination library or 
+# throw it into z3, and all of Reddit reluctantly does the latter.
+# So since everyone has to cheat anyway, I figure this is the
+# one problem I'll iterate with AI on and not feel bad about it.
+#
+# The only thing worth noting is AI didn't one shot this,
+# it tried doing a cute trick with multiplication to avoid
+# division, which didn't work. I also got a hint from reddit
+# that Ints wouldn't work and that these all needed to be Reals.
+# Thank those anonymous people, because if using Ints then you
+# end up with many many possible solutions for part 2
+#
+# See you again in 2027 for the same song and dance
 def solve_system(input: Sequence[str], to_find: str):
     s = Solver()
     pts = {}
@@ -43,9 +60,12 @@ def solve_system(input: Sequence[str], to_find: str):
         else:
             print(f"UNMATCHED: {line!r}")
 
-    solutions = []
     sx, sy = pts[to_find]
 
+    # MB: There could have been multiple solutions here.
+    # In which case, z3 will stop at the first one and 
+    # we'd have to iterate over them all.
+    # Thankfully the problem was supposed to have a unique solution
     if s.check() == sat:
         model = s.model()
         sx, sy = pts[to_find]
