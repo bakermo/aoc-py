@@ -1,27 +1,70 @@
 
 import sys
+import re
 # we need this obnoxiousness to reference the utils package in repo root
 sys.path.append("../")
 sys.path.append("../../../")
 from aoc_py_utils import utils
 from collections.abc import Sequence
+from z3 import Real, Solver, sat
+
+def solve_system(input: Sequence[str], to_find: str):
+    s = Solver()
+    pts = {}
+    def get_pt(name):
+        "Lazily create and return the (x, y) Z3 Int pair for a named point."
+        if name not in pts:
+            pts[name] = (Real(f"{name}_x"), Real(f"{name}_y"))
+            #print(pts[name])
+        return pts[name]
+
+
+    for line in input:
+    # Pattern 1: "<NAME> is at <x>,<y>"
+        if m := re.fullmatch(r"(\w+) is at (-?\d+),(-?\d+)", line):
+            name, x, y = m.groups()
+            px, py = get_pt(name)
+            s.add(px == int(x), py == int(y))
+
+        # Pattern 2: "<NAME> is <dx>,<dy> from <REF>"
+        elif m := re.fullmatch(r"(\w+) is ([+-]?\d+),([+-]?\d+) from (\w+)", line):
+            name, dx, dy, ref = m.groups()
+            px, py = get_pt(name)
+            rx, ry = get_pt(ref)
+            s.add(px == rx + int(dx), py == ry + int(dy))
+
+        # Pattern 3: "<NAME> is between <P1> and <P2>" (midpoint)
+        elif m := re.fullmatch(r"(\w+) is between (\w+) and (\w+)", line):
+            name, p1, p2 = m.groups()
+            px, py = get_pt(name)
+            x1, y1 = get_pt(p1)
+            x2, y2 = get_pt(p2)
+            s.add(px == (x1 + x2) / 2, py == (y1 + y2) / 2)
+        else:
+            print(f"UNMATCHED: {line!r}")
+
+    solutions = []
+    sx, sy = pts[to_find]
+
+    if s.check() == sat:
+        model = s.model()
+        sx, sy = pts[to_find]
+        return  f"{to_find}: {model[sx].as_long()},{model[sy].as_long()}"
+
+    return "No solution"
 
 
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
-    result = 0
-
-    return result
-
+    return solve_system(input, "SHOVEL")
+    
 
 @utils.aoctimer("Part 2")
 def part_two(input: Sequence[str]):
-    result = 0
-
-    return result
+    return solve_system(input, "X")
 
 
-is_test = True
+is_test = False
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
