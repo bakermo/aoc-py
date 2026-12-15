@@ -225,8 +225,30 @@ def reorient(direction: utils.Direction):
         case utils.Direction.DOWN:
             return utils.Direction.UP
 
-@utils.aoctimer("Part 2")
-def part_two(input: Sequence[str]):
+def walkpath(grid: Sequence[Sequence[str]], startRow: int, startCol: int, startDir: utils.Direction):
+    seen = set()
+    currentDir = startDir
+    currentRow = startRow
+    currentCol = startCol
+    while True:
+        seen.add((currentRow, currentCol, grid[currentRow][currentCol]))
+        nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, currentDir)
+        
+        if dead_end(grid, nextRow, nextCol) or grid[nextRow][nextCol] == '.':
+            #print(seen)
+            return (len(seen), False)
+
+        if (nextRow, nextCol, grid[nextRow][nextCol]) in seen:
+            #print(seen)
+            return (len(seen), True)
+
+        currentRow = nextRow
+        currentCol = nextCol
+        dirA, dirB = shapes[grid[nextRow][nextCol]]
+        currentDir = dirB if currentDir == reorient(dirA) else dirA
+
+   
+def part_two_dfs(input: Sequence[str]):
     result = 0
 
     grid = build_deduced_grid(input)
@@ -243,47 +265,44 @@ def part_two(input: Sequence[str]):
     startrow, startcol = get_start(grid)
     starting_grid = grid
     startShape = grid[startrow][startcol]
-    startPath = [(startrow, startcol, startShape)]
 
-    repaired_count = 0
     utils.print_grid(grid)
     stack = deque()
     visited = set()
     start_estimate = estimate_time(grid)
-    stack.append((startrow, startcol, startShape, shapes[startShape][0], startPath, starting_grid, repaired_count, start_estimate))
+    stack.append((startrow, startcol, startShape, shapes[startShape][0], starting_grid, start_estimate))
 
-    memo = { }
 
-    last_path = []
+    gridSize = len(grid) * len(grid[0])
+    obstacleCount = 0
+    for row in range(0, len(grid)):
+        for col in range(0, len(grid[0])):
+            if grid[row][col] == '#':
+                obstacleCount += 1
+
+    expectedPathSize = gridSize - obstacleCount
+
+    print(f"expected path size: {expectedPathSize}")
+
     while stack:
         next = stack.pop()
 
-        row, col, shape, last_dir, path, current_grid, repaired_count, estimated = next
-        visited.add((row, col, shape, last_dir, repaired_count, estimated))
-
-        # if (row, col, shape) in memo:
+        row, col, shape, last_dir, current_grid, estimated = next
+        visited.add((row, col, shape, last_dir, estimated))
+        pathLength, isLoop = walkpath(current_grid, startrow, startcol, shapes[startShape][0])
+        # if isLoop:
+        #     print(f"pathLength {pathLength} isLoop: {isLoop}")
         #     continue
 
         #memo[(row, col, shape)] = estimated
         #print(f"visited row {row} col {col} shape {shape} last_dir {last_dir} repaired {repaired_count} pathL: {len(path)} visited: {len(visited)} estimated {estimated}\n")
         #utils.print_grid(current_grid)
         #builtins.input("wait ...")
-        #clone_grid = copy.deepcopy(current_grid)
-        # for r, c, s in path:
-        #     clone_grid[r][c] = s
-            #utils.print_grid(clone_grid)
-        # it really shouldn't ever be greater than
-        if len(path) > 1 and path[-1][0] == startrow and path[-1][1] == startcol and repaired_count >= damaged_count:
-        #if repaired_count >= damaged_count and len(path) == 100:
-            last_path = path
-            first = path[0]
-            last = path[-1]
-            if first[0] == last[0] and first[1] == last[1]:
-                utils.print_grid(current_grid)
-                #print(path)
-                return estimate_time(current_grid)
+    
+        if pathLength == expectedPathSize and isLoop:
+            utils.print_grid(current_grid)
+            return estimate_time(current_grid)
             
-            #break;
         # ex: if we "moved right" last move
         # then we "came from" the left on this one
         reoriented = reorient(last_dir)
@@ -302,22 +321,26 @@ def part_two(input: Sequence[str]):
                         and not makes_block(current_grid, nextRow, nextCol, nextShape)
                         ):
                         #print(f"could fit: nextRow {nextRow}, nextCol {nextCol} shape {nextShape} came from: {reoriented} dirs: {shapes[nextShape][0]}{shapes[nextShape][1]}")
-                        nextPath = path + [(nextRow, nextCol, nextShape)]
+                     
                         clone_grid = copy.deepcopy(current_grid)
                         clone_grid[nextRow][nextCol] = nextShape
                         estimated = estimate_time(clone_grid)
-                        if (nextRow, nextCol, nextShape, nextDir, repaired_count + 1, estimated) not in visited:
-                            stack.append((nextRow, nextCol, nextShape, nextDir, nextPath, clone_grid, repaired_count + 1, estimated))
+                        if (nextRow, nextCol, nextShape, nextDir, estimated) not in visited:
+                            stack.append((nextRow, nextCol, nextShape, nextDir, clone_grid, estimated))
             else:
                 nextShape = current_grid[nextRow][nextCol]
-                nextPath = path + [(nextRow, nextCol, nextShape)]
                 clone_grid = copy.deepcopy(current_grid)
                 estimated = estimate_time(clone_grid)
-                next = (nextRow, nextCol, nextShape, nextDir, nextPath, clone_grid, repaired_count, estimated)
-                if (nextRow, nextCol, nextShape, nextDir, repaired_count, estimated) not in visited:
+                next = (nextRow, nextCol, nextShape, nextDir, clone_grid, estimated)
+                if (nextRow, nextCol, nextShape, nextDir, estimated) not in visited:
                     stack.append(next)
     return result
 
+
+
+@utils.aoctimer("Part 2")
+def part_two(input: Sequence[str]):
+   return part_two_dfs(input)
 
 is_test = True
 
