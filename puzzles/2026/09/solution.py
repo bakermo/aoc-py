@@ -1,11 +1,22 @@
 
+import builtins
+from collections import deque
+import copy
 import sys
 # we need this obnoxiousness to reference the utils package in repo root
 sys.path.append("../")
 sys.path.append("../../../")
 from aoc_py_utils import utils
 from collections.abc import Sequence
-from enum import Enum
+
+shapes = {
+    'F': (utils.Direction.RIGHT, utils.Direction.DOWN),
+    '-': (utils.Direction.LEFT, utils.Direction.RIGHT),
+    '7': (utils.Direction.LEFT, utils.Direction.DOWN),
+    'L': (utils.Direction.UP, utils.Direction.RIGHT),
+    '|': (utils.Direction.UP, utils.Direction.DOWN),
+    'J': (utils.Direction.UP, utils.Direction.LEFT)
+}
 
 def estimate_time(grid: Sequence[Sequence[str]]):
     time = 0
@@ -35,16 +46,28 @@ def dead_end(grid: Sequence[Sequence[str]], row: int, col: int):
     return not utils.is_in_bounds(grid, row, col) or grid[row][col] == '#'
 
 def makes_connection(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, direction: utils.Direction, shape: str):
-    nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, direction);
+    nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, direction)
 
     if dead_end(grid, nextRow, nextCol):
-        return ()
+        return False
 
     return grid[nextRow][nextCol] in connects_with(direction, shape)
 
+def makes_block(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, shape: str):
+    directions = [utils.Direction.UP, utils.Direction.DOWN, utils.Direction.LEFT, utils.Direction.RIGHT]
+    for dir in directions:
+        nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, dir)
+        if dead_end(grid, nextRow, nextCol):
+            continue
+        
+        if grid[nextRow][nextCol] in blocks_shape(dir, shape):
+            return True
+
+    return False
+
 def could_fit(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, direction: utils.Direction, shape: str):
     nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, direction);
-    return (not dead_end(grid, nextRow, nextCol) and
+    return (not dead_end(grid, nextRow, nextCol) and 
         (makes_connection(grid, currentRow, currentCol, direction, shape) or grid[nextRow][nextCol] == '.'))
 
 def get_adjacent(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, direction: utils.Direction):
@@ -61,46 +84,65 @@ def get_adjacent(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int,
 
     return(nextRow, nextCol)
 
-def connects_with(direction: utils.Direction, shape: str):
-    # these are shapes we can connect to 
+def connects_with(direction: utils.Direction, ourshape: str):
     # if they are below us
     if direction == utils.Direction.DOWN:
-       if shape in {'F', '|', '7'}:
+       if ourshape in {'F', '|', '7'}:
+           # these are shapes we can connect to 
            return set(['L', '|', 'J'])
 
-    # these are shapes we can connect to 
     # if they are above us
     if direction == utils.Direction.UP:
-        if shape in {'L', '|', 'J'}:
+        if ourshape in {'L', '|', 'J'}:
+            # these are shapes we can connect to 
             return set(['F', '|', '7'])
 
-    # these are shapes we can connect to 
     # if they are right of us
     if direction == utils.Direction.RIGHT:
-        if shape in {'F', '-', 'L'}:
+        if ourshape in {'F', '-', 'L'}:
+            # these are shapes we can connect to 
             return set(['J', '-', '7'])
 
-    # these are shapes we can connect to 
-    # if they are lef    of us
+    # if they are left of us
     if direction == utils.Direction.LEFT:
-        if shape in {'J', '-', '7'}:
+        if ourshape in {'J', '-', '7'}:
+            # these are shapes we can connect to 
             return set(['F', '-', 'L'])
 
     return set()
 
+def blocks_shape(direction: utils.Direction, ourshape: str):
+    # if they are below us
+    if direction == utils.Direction.DOWN:
+        if ourshape in {'L', '-', 'J'}:
+            # these are the shapes that we block 
+            return set(['L', '|', 'J'])
+
+    # if they are above us
+    if direction == utils.Direction.UP:
+        if ourshape in {'F', '-', '7'}:
+            # these are the shapes that we block 
+            return set(['F', '|', '7'])
+
+    # if they are right of us
+    if direction == utils.Direction.RIGHT:
+        if ourshape in {'7', '|', 'J'}:
+            # these are the shapes that we block 
+            return set(['7', '-', 'J'])
+
+    # if they are left of us
+    if direction == utils.Direction.LEFT:
+        if ourshape in {'F', '|', 'L'}:
+            # these are the shapes that we block 
+            return set(['F', '-', 'L'])
+
+    return set()
+
+
 def deduce(grid: Sequence[Sequence[str]], row: int, col: int):
     if grid[row][col] != '.':
         return grid[row][col] # we can't do anything with this
-
-    shapes = {
-        'F': (utils.Direction.RIGHT, utils.Direction.DOWN),
-        '-': (utils.Direction.LEFT, utils.Direction.RIGHT),
-        '7': (utils.Direction.LEFT, utils.Direction.DOWN),
-        'L': (utils.Direction.UP, utils.Direction.RIGHT),
-        '|': (utils.Direction.UP, utils.Direction.DOWN),
-        'J': (utils.Direction.UP, utils.Direction.LEFT)
-    }
-
+    
     deduced = False
     possibilities = set()
     for shape in shapes.keys():
@@ -127,11 +169,9 @@ def deduce(grid: Sequence[Sequence[str]], row: int, col: int):
     # we can't deduce anything so return what is there
     return grid[row][col]
 
-                
-@utils.aoctimer("Part 1")
-def part_one(input: Sequence[str]):
+def build_deduced_grid(input:Sequence[str]):
     grid = utils.get_grid(input)
-    utils.print_grid(grid)
+    #utils.print_grid(grid)
 
     undetermined = set()
     for row in range(0, len(grid)):
@@ -139,9 +179,7 @@ def part_one(input: Sequence[str]):
             if grid[row][col] == '.':
                 undetermined.add((row, col))
 
-    iterations = 0
     while True:
-        iterations += 1
         current_estimate = estimate_time(grid)
         determined = set()
         for row, col in undetermined:
@@ -155,23 +193,133 @@ def part_one(input: Sequence[str]):
         if current_estimate == last_estimate:
             break;
 
+    return grid
+                
+@utils.aoctimer("Part 1")
+def part_one(input: Sequence[str]):
 
-
+    grid = build_deduced_grid(input)
     utils.print_grid(grid)
 
     result = estimate_time(grid)
 
     return result
 
+def get_start(grid: Sequence[Sequence[str]]):
+    for row in range(0, len(grid)):
+        for col in range(0, len(grid[0])):
+            if grid[row][col] in shapes.keys():
+                return (row, col)
+
+def reorient(direction: utils.Direction):
+    # if the last direction was...
+    # ...then on next move, we "came from"
+    # TODO: change this to math/modulo and put in utils
+    match direction:
+        case utils.Direction.RIGHT:
+            return utils.Direction.LEFT
+        case utils.Direction.LEFT:
+            return utils.Direction.RIGHT
+        case utils.Direction.UP:
+            return utils.Direction.DOWN
+        case utils.Direction.DOWN:
+            return utils.Direction.UP
 
 @utils.aoctimer("Part 2")
 def part_two(input: Sequence[str]):
     result = 0
 
+    grid = build_deduced_grid(input)
+    # it doesn't really matter where we start, 
+    # so long as its not an '#' or '.'
+    # I bet most start at (0, 0) making this moot
+  
+    damaged_count = 0
+    for r in range(0, len(grid)):
+        for c in range(0, len(grid[0])):
+            if grid[r][c] == '.':
+                damaged_count += 1
+
+    startrow, startcol = get_start(grid)
+    starting_grid = grid
+    startShape = grid[startrow][startcol]
+    startPath = [(startrow, startcol, startShape)]
+
+    repaired_count = 0
+    utils.print_grid(grid)
+    stack = deque()
+    visited = set()
+    start_estimate = estimate_time(grid)
+    stack.append((startrow, startcol, startShape, shapes[startShape][0], startPath, starting_grid, repaired_count, start_estimate))
+
+    memo = { }
+
+    last_path = []
+    while stack:
+        next = stack.pop()
+
+        row, col, shape, last_dir, path, current_grid, repaired_count, estimated = next
+        visited.add((row, col, shape, last_dir, repaired_count, estimated))
+
+        # if (row, col, shape) in memo:
+        #     continue
+
+        #memo[(row, col, shape)] = estimated
+        #print(f"visited row {row} col {col} shape {shape} last_dir {last_dir} repaired {repaired_count} pathL: {len(path)} visited: {len(visited)} estimated {estimated}\n")
+        #utils.print_grid(current_grid)
+        #builtins.input("wait ...")
+        #clone_grid = copy.deepcopy(current_grid)
+        # for r, c, s in path:
+        #     clone_grid[r][c] = s
+            #utils.print_grid(clone_grid)
+        # it really shouldn't ever be greater than
+        if len(path) > 1 and path[-1][0] == startrow and path[-1][1] == startcol and repaired_count >= damaged_count:
+        #if repaired_count >= damaged_count and len(path) == 100:
+            last_path = path
+            first = path[0]
+            last = path[-1]
+            if first[0] == last[0] and first[1] == last[1]:
+                utils.print_grid(current_grid)
+                #print(path)
+                return estimate_time(current_grid)
+            
+            #break;
+        # ex: if we "moved right" last move
+        # then we "came from" the left on this one
+        reoriented = reorient(last_dir)
+
+        dirA, dirB = shapes[shape]
+        nextDir = dirB if dirA == reoriented else dirA
+        nextRow, nextCol = get_adjacent(current_grid, row, col, nextDir)
+        if not dead_end(current_grid, nextRow, nextCol):
+            if current_grid[nextRow][nextCol] == '.':
+                for nextShape in shapes.keys():
+                    # we have to make a connection, or its not a possibility
+                    # if our directions matched, then we made a connection
+                    if (makes_connection(current_grid, nextRow, nextCol, reorient(nextDir), nextShape)
+                        and could_fit(current_grid, nextRow, nextCol, shapes[nextShape][0], nextShape) 
+                        and could_fit(current_grid, nextRow, nextCol, shapes[nextShape][1], nextShape)
+                        and not makes_block(current_grid, nextRow, nextCol, nextShape)
+                        ):
+                        #print(f"could fit: nextRow {nextRow}, nextCol {nextCol} shape {nextShape} came from: {reoriented} dirs: {shapes[nextShape][0]}{shapes[nextShape][1]}")
+                        nextPath = path + [(nextRow, nextCol, nextShape)]
+                        clone_grid = copy.deepcopy(current_grid)
+                        clone_grid[nextRow][nextCol] = nextShape
+                        estimated = estimate_time(clone_grid)
+                        if (nextRow, nextCol, nextShape, nextDir, repaired_count + 1, estimated) not in visited:
+                            stack.append((nextRow, nextCol, nextShape, nextDir, nextPath, clone_grid, repaired_count + 1, estimated))
+            else:
+                nextShape = current_grid[nextRow][nextCol]
+                nextPath = path + [(nextRow, nextCol, nextShape)]
+                clone_grid = copy.deepcopy(current_grid)
+                estimated = estimate_time(clone_grid)
+                next = (nextRow, nextCol, nextShape, nextDir, nextPath, clone_grid, repaired_count, estimated)
+                if (nextRow, nextCol, nextShape, nextDir, repaired_count, estimated) not in visited:
+                    stack.append(next)
     return result
 
 
-is_test = False
+is_test = True
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
