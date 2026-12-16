@@ -38,7 +38,7 @@ def estimate_time(grid: Sequence[Sequence[str]]):
                     shape = 11
                 case 'J':
                     shape = 13
-                
+
             time += (shape * factor)
     return time
 
@@ -59,7 +59,7 @@ def makes_block(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, 
         nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, dir)
         if dead_end(grid, nextRow, nextCol):
             continue
-        
+
         if grid[nextRow][nextCol] in blocks_shape(dir, shape):
             return True
 
@@ -67,7 +67,7 @@ def makes_block(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, 
 
 def could_fit(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, direction: utils.Direction, shape: str):
     nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, direction);
-    return (not dead_end(grid, nextRow, nextCol) and 
+    return (not dead_end(grid, nextRow, nextCol) and
         (makes_connection(grid, currentRow, currentCol, direction, shape) or grid[nextRow][nextCol] == '.'))
 
 def get_adjacent(grid:Sequence[Sequence[str]], currentRow: int, currentCol: int, direction: utils.Direction):
@@ -88,25 +88,25 @@ def connects_with(direction: utils.Direction, ourshape: str):
     # if they are below us
     if direction == utils.Direction.DOWN:
        if ourshape in {'F', '|', '7'}:
-           # these are shapes we can connect to 
+           # these are shapes we can connect to
            return set(['L', '|', 'J'])
 
     # if they are above us
     if direction == utils.Direction.UP:
         if ourshape in {'L', '|', 'J'}:
-            # these are shapes we can connect to 
+            # these are shapes we can connect to
             return set(['F', '|', '7'])
 
     # if they are right of us
     if direction == utils.Direction.RIGHT:
         if ourshape in {'F', '-', 'L'}:
-            # these are shapes we can connect to 
+            # these are shapes we can connect to
             return set(['J', '-', '7'])
 
     # if they are left of us
     if direction == utils.Direction.LEFT:
         if ourshape in {'J', '-', '7'}:
-            # these are shapes we can connect to 
+            # these are shapes we can connect to
             return set(['F', '-', 'L'])
 
     return set()
@@ -115,25 +115,25 @@ def blocks_shape(direction: utils.Direction, ourshape: str):
     # if they are below us
     if direction == utils.Direction.DOWN:
         if ourshape in {'L', '-', 'J'}:
-            # these are the shapes that we block 
+            # these are the shapes that we block
             return set(['L', '|', 'J'])
 
     # if they are above us
     if direction == utils.Direction.UP:
         if ourshape in {'F', '-', '7'}:
-            # these are the shapes that we block 
+            # these are the shapes that we block
             return set(['F', '|', '7'])
 
     # if they are right of us
     if direction == utils.Direction.RIGHT:
         if ourshape in {'7', '|', 'J'}:
-            # these are the shapes that we block 
+            # these are the shapes that we block
             return set(['7', '-', 'J'])
 
     # if they are left of us
     if direction == utils.Direction.LEFT:
         if ourshape in {'F', '|', 'L'}:
-            # these are the shapes that we block 
+            # these are the shapes that we block
             return set(['F', '-', 'L'])
 
     return set()
@@ -141,33 +141,130 @@ def blocks_shape(direction: utils.Direction, ourshape: str):
 
 def deduce(grid: Sequence[Sequence[str]], row: int, col: int):
     if grid[row][col] != '.':
-        return grid[row][col] # we can't do anything with this
-    
-    deduced = False
-    possibilities = set()
+        return (False, [])# we can't do anything with this
+
+    #deduced = False
+    possibilities = []
     for shape in shapes.keys():
+        if makes_block(grid, row, col, shape):
+            continue
+
         dirA = shapes[shape][0]
         dirB = shapes[shape][1]
         a_connects = makes_connection(grid, row, col, dirA, shape)
         b_connects = makes_connection(grid, row, col, dirB, shape)
         a_could_fit = could_fit(grid, row, col, dirA, shape)
         b_could_fit = could_fit(grid, row, col, dirB, shape)
+
         if a_connects and b_connects:
-            deduced = True
-            grid[row][col] = shape
-            break;
+            #deduced = True
+            return (True, [shape]) #grid[row][col] = shape
+            #break;
         elif a_connects and b_could_fit:
-            possibilities.add(shape)
+            possibilities.append(shape)
         elif b_connects and a_could_fit:
-            possibilities.add(shape)
+            possibilities.append(shape)
         elif a_could_fit and b_could_fit:
-            possibilities.add(shape)
- 
-    if len(possibilities) == 1 and not deduced:
-        grid[row][col] = next(iter(possibilities))
+            possibilities.append(shape)
+
+    if len(possibilities) == 1:
+        return (True, possibilities)
+
+    if len(possibilities) > 1:
+        return (False, possibilities)
 
     # we can't deduce anything so return what is there
-    return grid[row][col]
+    return (False, [])
+
+def eliminated(grid: Sequence[Sequence[str]], row: int, col:int, shape: str, validPathLength: int):
+    dirA, dirB = shapes[shape]
+    xa = get_adjacent(grid, row, col, dirA)
+    xb = get_adjacent(grid, row, col, dirB)
+    if dead_end(grid, xa[0], xa[1]) or dead_end(grid, xb[0], xb[1]):
+        # we shouldn't get to this case
+        # but if either direction would dead-end us
+        # then it can't create a valid circuit
+        return True
+    else:
+        clone = copy.deepcopy(grid)
+        clone[row][col] = shape
+        #print("cloned")
+        for n in [xa, xb]:
+            r, c = n
+            #if n in undetermined:
+            if clone[r][c] == '.':
+                # we look forward one node in the next direction
+                d, s  = deduce(clone, r, c)
+                if d:
+                    # if that look ahead node has exactly 1 option,
+                    # meaning our last choice here would force the next one,
+                    # then we should check if this creates an invalid 
+                    # smaller loop
+                    clone[r][c] = s[0]
+                    #print(f"deduced {n}")
+                    p, isLoop = walkpath(clone, row, col, dirB)
+                    # utils.print_grid(clone)
+                    #builtins.input("continue...")
+                    if isLoop and p < validPathLength:
+                        # this is NOT a possibility, so it MUST be the other one
+                        #print("this case hit!")
+                        return True
+    return False
+
+def build_deduced_grid_V2(input:Sequence[str]):
+    grid = utils.get_grid(input)
+    #utils.print_grid(grid)
+    undetermined = set()
+    obstacleCount = 0
+    for row in range(0, len(grid)):
+        for col in range(0, len(grid[0])):
+            if grid[row][col] == '.':
+                undetermined.add((row, col))
+            if grid[row][col] == '#':
+                obstacleCount += 1
+
+    expectedPathLength = (len(grid) * len(grid[0])) - obstacleCount
+    print(f"v2, expected path length: {expectedPathLength}")
+
+    # For speed, we want to only check things that 
+    # we know only have a single valid choice off the bat
+    onlySureChoices = True
+    while True:
+        current_estimate = estimate_time(grid)
+        determined = set()
+        for row, col in undetermined:
+            deduced, possibilities = deduce(grid, row, col)
+            if deduced:
+                grid[row][col] = possibilities[0]
+                determined.add((row, col))
+            elif len(possibilities) == 2 and not onlySureChoices:
+                # we only want to consider cases that have 2 possibilities,
+                # with the hope that if we can eliminate one, then the
+                # other one MUST be it.
+                # anything more than 2 is better trying to prune on further iterations
+                x, y = possibilities
+                if eliminated(grid, row, col, x, expectedPathLength):
+                    grid[row][col] = y
+                    determined.add((row, col))
+                    #onlySureChoices = True 
+                elif eliminated(grid, row, col, y, expectedPathLength):
+                    grid[row][col] = x
+                    determined.add((row, col))
+                    #onlySureChoices = True
+
+        last_estimate = estimate_time(grid)
+        undetermined -= determined
+        if current_estimate == last_estimate:
+            print(onlySureChoices)
+            if onlySureChoices:
+                # we've ran out of single valid choices
+                # we can determine, so now we can process 
+                # more possibilities
+                onlySureChoices = False
+            else:
+                break;
+
+    return grid
 
 def build_deduced_grid(input:Sequence[str]):
     grid = utils.get_grid(input)
@@ -183,9 +280,10 @@ def build_deduced_grid(input:Sequence[str]):
         current_estimate = estimate_time(grid)
         determined = set()
         for row, col in undetermined:
-            d = deduce(grid, row, col)
-            grid[row][col] = d
-            if d != '.':
+            deduced, possibilities = deduce(grid, row, col)
+            if deduced:
+                grid[row][col] = possibilities[0]
+                #if d != '.':
                 determined.add((row, col))
 
         last_estimate = estimate_time(grid)
@@ -194,7 +292,7 @@ def build_deduced_grid(input:Sequence[str]):
             break;
 
     return grid
-                
+
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
 
@@ -233,7 +331,7 @@ def walkpath(grid: Sequence[Sequence[str]], startRow: int, startCol: int, startD
     while True:
         seen.add((currentRow, currentCol, grid[currentRow][currentCol]))
         nextRow, nextCol = get_adjacent(grid, currentRow, currentCol, currentDir)
-        
+
         if dead_end(grid, nextRow, nextCol) or grid[nextRow][nextCol] == '.':
             #print(seen)
             return (len(seen), False)
@@ -247,15 +345,15 @@ def walkpath(grid: Sequence[Sequence[str]], startRow: int, startCol: int, startD
         dirA, dirB = shapes[grid[nextRow][nextCol]]
         currentDir = dirB if currentDir == reorient(dirA) else dirA
 
-   
+
 def part_two_dfs(input: Sequence[str]):
     result = 0
 
     grid = build_deduced_grid(input)
-    # it doesn't really matter where we start, 
+    # it doesn't really matter where we start,
     # so long as its not an '#' or '.'
     # I bet most start at (0, 0) making this moot
-  
+
     damaged_count = 0
     for r in range(0, len(grid)):
         for c in range(0, len(grid[0])):
@@ -298,11 +396,11 @@ def part_two_dfs(input: Sequence[str]):
         #print(f"visited row {row} col {col} shape {shape} last_dir {last_dir} repaired {repaired_count} pathL: {len(path)} visited: {len(visited)} estimated {estimated}\n")
         #utils.print_grid(current_grid)
         #builtins.input("wait ...")
-    
+
         if pathLength == expectedPathSize and isLoop:
             utils.print_grid(current_grid)
             return estimate_time(current_grid)
-            
+
         # ex: if we "moved right" last move
         # then we "came from" the left on this one
         reoriented = reorient(last_dir)
@@ -316,12 +414,12 @@ def part_two_dfs(input: Sequence[str]):
                     # we have to make a connection, or its not a possibility
                     # if our directions matched, then we made a connection
                     if (makes_connection(current_grid, nextRow, nextCol, reorient(nextDir), nextShape)
-                        and could_fit(current_grid, nextRow, nextCol, shapes[nextShape][0], nextShape) 
+                        and could_fit(current_grid, nextRow, nextCol, shapes[nextShape][0], nextShape)
                         and could_fit(current_grid, nextRow, nextCol, shapes[nextShape][1], nextShape)
                         and not makes_block(current_grid, nextRow, nextCol, nextShape)
                         ):
                         #print(f"could fit: nextRow {nextRow}, nextCol {nextCol} shape {nextShape} came from: {reoriented} dirs: {shapes[nextShape][0]}{shapes[nextShape][1]}")
-                     
+
                         clone_grid = copy.deepcopy(current_grid)
                         clone_grid[nextRow][nextCol] = nextShape
                         estimated = estimate_time(clone_grid)
@@ -340,9 +438,23 @@ def part_two_dfs(input: Sequence[str]):
 
 @utils.aoctimer("Part 2")
 def part_two(input: Sequence[str]):
-   return part_two_dfs(input)
+   # this solution takes about 6 seconds. 
+   # it's shitty, but more efficient than DFS
+   grid = build_deduced_grid_V2(input)
 
-is_test = True
+   utils.print_grid(grid)
+
+   result = estimate_time(grid)
+   return result
+
+   # I originally attempted a DFS and it got uglier the more days I spent trying to
+   # tweak it. Its another one of those heat death of the universe problems.
+   # I may come back and see if there is a clever way to memoize it, or prune branches
+   # that I know are dead. I couldn't get there though
+   #return part_two_dfs(input)
+
+
+is_test = False
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
