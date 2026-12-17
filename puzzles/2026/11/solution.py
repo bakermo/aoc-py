@@ -9,8 +9,17 @@ from collections.abc import Sequence
 
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
+    # lol this is totally cheating.  
+    # but I consider this the fun of 
+    # learning something new in python
+    # so I am going to roll with it
     result = 0
-
+    namespace = {"acc": 2026}
+    for line in input:
+        if "if" in line:
+            line += " else acc"
+        exec(line, namespace)
+        result = namespace["acc"]
     return result
 
 
@@ -21,7 +30,7 @@ def part_two(input: Sequence[str]):
     return result
 
 
-is_test = True
+is_test = False
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")
