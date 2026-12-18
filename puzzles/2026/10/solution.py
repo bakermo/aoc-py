@@ -10,25 +10,32 @@ from aoc_py_utils import utils
 from collections.abc import Sequence
 
 
-def calc_dist(grid: Sequence[Sequence[str]], startRow: int, startCol: int):
+def calc_dist(grid: Sequence[Sequence[str]], startRow: int, startCol: int, cache):
+    if (startRow, startCol) in cache:
+        return cache[startRow][startCol]
     q = deque()
-    q.append((startRow, startCol, 0))
+    path = [(startRow, startCol)]
+    q.append((startRow, startCol, 0, tuple(path)))
     seen = set()
 
     while q:
 
         current = q.pop()
-        row, col, count = current
+        row, col, count, path = current
         seen.add((row, col))
 
         if grid[row][col] == 'S':
+            for i in range(count, 0):
+                r, c = path[i]
+                cache[(r, c)] = i
+            #print(path)
             return count
 
         for d in [utils.Direction.UP, utils.Direction.DOWN, utils.Direction.RIGHT, utils.Direction.LEFT]:
             r, c = utils.get_next_pos(row, col, d)
             #print(r, c, grid[r][c], d)
             if utils.is_in_bounds(grid, r, c) and grid[r][c] != '#' and (r, c) not in seen:
-                q.append((r, c, count + 1))
+                q.append((r, c, count + 1, tuple(path + (row, col))))
 
     return 0
 
@@ -36,18 +43,24 @@ def navigate(grid: Sequence[Sequence[str]]):
     seen = set()
     bots = []
     targets = []
+
+    dist_cache = dict()
+
     for row in range(len(grid)):
         for col in range(len(grid[0])):
             if grid[row][col] == '@':
                 bots.append((row, col))
+                dist_cache[(row, col)] = calc_dist(grid, row, col, dist_cache)
             if grid[row][col] == 'S':
                 targets.append((row, col))
+            if grid[row][col] == '.':
+                dist_cache[(row, col)] = calc_dist(grid, row, col, dist_cache)
                 #seen.add((row, col, None))
-    dist_cache = dict()
     ds = []
     for b in bots:
-        dist = calc_dist(grid, b[0], b[1])
-        dist_cache[(b[0], b[1])] = dist
+        # dist = calc_dist(grid, b[0], b[1])
+        # dist_cache[(b[0], b[1])] = dist
+        dist = dist_cache[(b[0], b[1])]
         ds.append(dist)
 
     pq = []
@@ -81,7 +94,7 @@ def navigate(grid: Sequence[Sequence[str]]):
                 
                 x, y = (npr, npc) if utils.is_in_bounds(grid, npr, npc) and grid[npr][npc] != '#' else (r, c)
                 if (x, y) not in dist_cache:
-                    dist_cache[(x, y)] = calc_dist(grid, x, y)
+                    dist_cache[(x, y)] = calc_dist(grid, x, y, dist_cache)
 
                 dist = dist_cache[(x, y)]
                 distances.append(dist)
@@ -218,6 +231,6 @@ file = open(f"{file_path}")
 for line in file:
     input.append(str(line.strip()))
 
-part_one(input)
+#part_one(input)
 
 part_two(input)
