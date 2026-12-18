@@ -382,12 +382,22 @@ def part_two_dfs(input: Sequence[str]):
 
     print(f"expected path size: {expectedPathSize}")
 
+    excluded = set()
     while stack:
         next = stack.pop()
 
         row, col, shape, last_dir, current_grid, estimated = next
         visited.add((row, col, shape, last_dir, estimated))
-        pathLength, isLoop = walkpath(current_grid, startrow, startcol, shapes[startShape][0])
+        #print(shape)
+        pathLength, isLoop = walkpath(current_grid, row, col, shapes[shape][0])
+        if isLoop and pathLength < expectedPathSize:
+            print("hit")
+            excluded.add((row, col, shape))
+            continue
+
+        print(f"PL: {pathLength} expected: {expectedPathSize}")
+
+        #print(len(excluded))
         # if isLoop:
         #     print(f"pathLength {pathLength} isLoop: {isLoop}")
         #     continue
@@ -411,6 +421,8 @@ def part_two_dfs(input: Sequence[str]):
         if not dead_end(current_grid, nextRow, nextCol):
             if current_grid[nextRow][nextCol] == '.':
                 for nextShape in shapes.keys():
+                    if (nextRow, nextCol, shape) in excluded:
+                        continue
                     # we have to make a connection, or its not a possibility
                     # if our directions matched, then we made a connection
                     if (makes_connection(current_grid, nextRow, nextCol, reorient(nextDir), nextShape)
@@ -440,18 +452,18 @@ def part_two_dfs(input: Sequence[str]):
 def part_two(input: Sequence[str]):
    # this solution takes about 6 seconds. 
    # it's shitty, but more efficient than DFS
-   grid = build_deduced_grid_V2(input)
+#    grid = build_deduced_grid_V2(input)
 
-   utils.print_grid(grid)
+#    utils.print_grid(grid)
 
-   result = estimate_time(grid)
-   return result
+#    result = estimate_time(grid)
+#    return result
 
    # I originally attempted a DFS and it got uglier the more days I spent trying to
    # tweak it. Its another one of those heat death of the universe problems.
    # I may come back and see if there is a clever way to memoize it, or prune branches
    # that I know are dead. I couldn't get there though
-   #return part_two_dfs(input)
+   return part_two_dfs(input)
 
 
 is_test = False
