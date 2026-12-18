@@ -1,10 +1,11 @@
 from collections.abc import Sequence
+from itertools import groupby
 from enum import Enum
 from functools import wraps
 import time
 from typing import List, NamedTuple
 from datetime import timedelta
-
+from enum import StrEnum
 
 def aoctimer(descriptor):
     def decorator(base_fn):
@@ -86,6 +87,40 @@ def get_pos_next_pos(position: Position, direction: Direction) -> Position:
 def get_grid(input: Sequence[str]):
     return [list(row) for row in input]
 
+def get_multiple_grids(input: Sequence[str]) -> list[list[list[str]]]:
+    grids = []
+    # Group lines by whether they have content after stripping whitespace
+    for has_content, group in groupby(input, key=lambda line: bool(line.strip())):
+        if has_content:
+            grids.append([list(row.strip()) for row in group])
+    return grids
+
+def print_grid(grid: Sequence[Sequence[str]]):
+    print('\n')
+    for row in grid:
+        print("".join(row))
+    print('\n')
+
+
+
+class Color(StrEnum):
+    RESET = "\033[0m"
+    BLACK = "\033[30m"
+    RED = "\033[31m"
+    GREEN = "\033[32m"
+    YELLOW = "\033[33m"
+    BLUE = "\033[34m"
+    MAGENTA = "\033[35m"
+    CYAN = "\033[36m"
+    WHITE = "\033[37m"
+
+DEFAULT_COLOR_MAP = {
+    "#": "\033[90m",  
+    "@": Color.GREEN,  
+    "X": Color.RED,  
+    "S": Color.YELLOW
+}
+RESET = "\033[0m"
 
 def print_grid(grid: Sequence[Sequence[str]]):
     print('\n')
