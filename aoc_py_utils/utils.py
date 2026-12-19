@@ -3,7 +3,7 @@ from itertools import groupby
 from enum import Enum
 from functools import wraps
 import time
-from typing import List, NamedTuple
+from typing import List, Mapping, NamedTuple
 from datetime import timedelta
 from enum import StrEnum
 
@@ -95,14 +95,6 @@ def get_multiple_grids(input: Sequence[str]) -> list[list[list[str]]]:
             grids.append([list(row.strip()) for row in group])
     return grids
 
-def print_grid(grid: Sequence[Sequence[str]]):
-    print('\n')
-    for row in grid:
-        print("".join(row))
-    print('\n')
-
-
-
 class Color(StrEnum):
     RESET = "\033[0m"
     BLACK = "\033[30m"
@@ -115,7 +107,7 @@ class Color(StrEnum):
     WHITE = "\033[37m"
 
 DEFAULT_COLOR_MAP = {
-    "#": "\033[90m",  
+    "#": Color.WHITE,  
     "@": Color.GREEN,  
     "X": Color.RED,  
     "S": Color.YELLOW
@@ -127,6 +119,18 @@ def print_grid(grid: Sequence[Sequence[str]]):
     for row in grid:
         print("".join(row))
     print('\n')
+
+def print_grid_color(
+    grid: Sequence[Sequence[str]],
+    color_map: Mapping[str, str] = DEFAULT_COLOR_MAP,
+):
+    print("\n")
+    for row in grid:
+        print("".join(
+            f"{color_map[cell]}{cell}{RESET}" if cell in color_map else cell
+            for cell in row
+        ))
+    print("\n")
 
 def flip_up_down(grid: Sequence[Sequence[str]]):
     return [list(row) for row in reversed(grid)]
