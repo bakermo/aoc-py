@@ -54,7 +54,7 @@ def calc_path(grid: Sequence[Sequence[str]], startRow: int, startCol: int, targe
 
     return 0, []
 
-def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, distMap, key):
+def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, mundane_costs):
     rows = len(rgrid)
     cols = len(rgrid[0])
     #nodes = [(0, cols // 2), (rows - 1, cols // 2), (rows // 2, 0), (rows // 2, cols - 1)]
@@ -85,7 +85,7 @@ def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, 
         r, c = u
         if (r, c) == target:
         #if (r, c) in targets:
-            print(path)
+            #print(path)
             return cost# + 1
             #return cost
 
@@ -98,7 +98,7 @@ def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, 
             nr, nc = v
             if utils.is_in_bounds(rgrid, nr, nc): #and grid[nr][nc] != '#':# and grid[nr][nc] != '9':
                 nkey = rgrid[r][c] # TODO: handle ones we KNOW have 0 paths
-                map = distMap[nkey]
+                map = mundane_costs[nkey]
                 if (d, dir) in map:
                     #new_cost = cost + 1
                     new_cost = cost + map[(d, dir)] + 1
@@ -125,67 +125,67 @@ def reorient(direction: utils.Direction):
         case utils.Direction.DOWN:
             return utils.Direction.UP
 
-def dijkstra(grid: Sequence[Sequence[str]], startDir, targetDir, distMap, key):
-    rows = len(grid)
-    cols = len(grid[0])
-    #nodes = [(0, cols // 2), (rows - 1, cols // 2), (rows // 2, 0), (rows // 2, cols - 1)]
-    # for row in range(rows):
-    #     for col in range(cols):
-    #         dist[(row, col)] = math.inf
+# def dijkstra_mundane_map(grid: Sequence[Sequence[str]], startDir, targetDir, distMap, key):
+#     rows = len(grid)
+#     cols = len(grid[0])
+#     #nodes = [(0, cols // 2), (rows - 1, cols // 2), (rows // 2, 0), (rows // 2, cols - 1)]
+#     # for row in range(rows):
+#     #     for col in range(cols):
+#     #         dist[(row, col)] = math.inf
     
-    #LEFT, RIGHT, DOWN, UP
-    # it can't be all of these
-    # if we start from the top, it can't be the top again
-    dirsMap = {
-        utils.Direction.LEFT: (rows // 2, 0),
-        utils.Direction.RIGHT: (rows // 2, cols - 1),
-        utils.Direction.UP: (0, cols // 2),
-        utils.Direction.DOWN: (rows - 1, cols // 2)
-    }
+#     #LEFT, RIGHT, DOWN, UP
+#     # it can't be all of these
+#     # if we start from the top, it can't be the top again
+#     dirsMap = {
+#         utils.Direction.LEFT: (rows // 2, 0),
+#         utils.Direction.RIGHT: (rows // 2, cols - 1),
+#         utils.Direction.UP: (0, cols // 2),
+#         utils.Direction.DOWN: (rows - 1, cols // 2)
+#     }
 
-    start = dirsMap[startDir]
-    target = dirsMap[targetDir]
+#     start = dirsMap[startDir]
+#     target = dirsMap[targetDir]
 
-    # targets = []
-    # for sd in startDirs.keys():
-    #     #print(sd)
-    #     if sd != startDir:
-    #         targets.append(startDirs[sd])
-
-
-    dist = {(start, startDir): 0}
+#     # targets = []
+#     # for sd in startDirs.keys():
+#     #     #print(sd)
+#     #     if sd != startDir:
+#     #         targets.append(startDirs[sd])
 
 
-    pq = [(0, start, startDir, [start])]
+#     dist = {(start, startDir): 0}
 
-    while pq:
-        cost, u, d, path = heapq.heappop(pq)
-        r, c = u
-        if (r, c) == target:
-        #if (r, c) in targets:
-            #print(path)
-            return cost + 1
 
-        if cost > dist.get((u, d), math.inf):
-            continue
+#     pq = [(0, start, startDir, [start])]
 
-        directions = [utils.Direction.DOWN, utils.Direction.UP, utils.Direction.LEFT, utils.Direction.RIGHT]
-        for dir in directions:
-            v = utils.get_next_pos(r, c, dir)
-            nr, nc = v
-            if utils.is_in_bounds(grid, nr, nc) and grid[nr][nc] != '#':# and grid[nr][nc] != '9':
-                #key = grid[r][c] # TODO: handle ones we KNOW have 0 paths
-                map = distMap[key]
-                if (d, dir) in map:
-                    #new_cost = cost + 1
-                    new_cost = cost + map[(d, dir)]# + 1
-                    next_incoming = reorient(dir)
-                    state = (v, next_incoming)
-                    if new_cost < dist.get(state, math.inf):
-                        dist[state] = new_cost
-                        heapq.heappush(pq, (new_cost, v, next_incoming, path + [(nr, nc)]))
+#     while pq:
+#         cost, u, d, path = heapq.heappop(pq)
+#         r, c = u
+#         if (r, c) == target:
+#         #if (r, c) in targets:
+#             #print(path)
+#             return cost + 1
 
-    return math.inf
+#         if cost > dist.get((u, d), math.inf):
+#             continue
+
+#         directions = [utils.Direction.DOWN, utils.Direction.UP, utils.Direction.LEFT, utils.Direction.RIGHT]
+#         for dir in directions:
+#             v = utils.get_next_pos(r, c, dir)
+#             nr, nc = v
+#             if utils.is_in_bounds(grid, nr, nc) and grid[nr][nc] != '#':# and grid[nr][nc] != '9':
+#                 #key = grid[r][c] # TODO: handle ones we KNOW have 0 paths
+#                 map = distMap[key]
+#                 if (d, dir) in map:
+#                     #new_cost = cost + 1
+#                     new_cost = cost + map[(d, dir)]# + 1
+#                     next_incoming = reorient(dir)
+#                     state = (v, next_incoming)
+#                     if new_cost < dist.get(state, math.inf):
+#                         dist[state] = new_cost
+#                         heapq.heappush(pq, (new_cost, v, next_incoming, path + [(nr, nc)]))
+
+#     return math.inf
 
 
 # def recursive_dijkstra(rooms: dict[str, tuple], key, target, depth, maxDepth, distMap, startDir, cache):
@@ -236,7 +236,7 @@ def dijkstra(grid: Sequence[Sequence[str]], startDir, targetDir, distMap, key):
 #     return math.inf
 
 
-def get_rooms_and_costs(input: Sequence[str]):
+def get_rooms_and_mundane_costs(input: Sequence[str]):
     costMap = {}
     
     rooms = get_room_boards(input)
@@ -291,40 +291,40 @@ def get_rooms_and_costs(input: Sequence[str]):
     return rooms, costMap
 
 
+def get_recursive_costs(boards: dict[str, tuple], mundane_costs: dict):
+
+    recursive_costs = {}
+    for b in boards:
+        seen = {}
+        recursive, mundane = boards[b]
+        costs = { }
+        dirs = [utils.Direction.UP, utils.Direction.DOWN, utils.Direction.LEFT, utils.Direction.RIGHT]
+        for d1 in dirs:
+            for d2 in dirs:
+                if d1 == d2 or (d1, d2) in seen or (d2, d1) in seen:
+                    continue
+                rresult = dijkstra_recursive_map(recursive, d1, d2, mundane_costs)
+                if rresult is not math.inf:
+                    costs[(d1, d2)] = rresult
+                    costs[(d2, d1)] = rresult
+                    #print(rresult)
+        recursive_costs[b] = costs
+    return recursive_costs
+
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
     result = 0
 
-    boards, costs = get_rooms_and_costs(input)
+    boards, mundane_costs = get_rooms_and_mundane_costs(input)
+    recursive_costs = get_recursive_costs(boards, mundane_costs)
     for b in boards:
-        recursive, mundane = boards[b]
-        # utils.print_grid_color(recursive)
-        # utils.print_grid_color(mundane)
-        #print(costs[b])
-    
-    roomT = boards['T']
-    tr, tm = roomT
-    print("T")
-    rows = len(tr)
-    cols = len(tr[0])
-    utils.print_grid_color(tr)
-    target = (rows // 2, cols - 1)
-    # for c in costs:
-    #     print(c)
-    #     print(costs[c])
-    #result = dijkstra(tr, (rows // 2, cols - 1), costs)
-    cache = {}
-    #result = recursive_dijkstra(boards, 'T', (rows // 2, cols - 1), 0, 1, costs, utils.Direction.LEFT, cache)
-    print(costs['T'])
-    #rresult = dijkstra(recursive, utils.Direction.LEFT, utils.Direction.RIGHT, costs, 'T')
-    #mresult = dijkstra(mundane, utils.Direction.LEFT, utils.Direction.RIGHT, costs, 'T')
-    rresult = dijkstra_recursive_map(tr, utils.Direction.LEFT, utils.Direction.RIGHT, costs, 'T')
-    print(rresult)
-    #print(mresult)
-    #result = recurse_dijkstra(tr, (rows // 2, cols - 1), costs, boards, 'T', 0, 9, cache)
-    #result = dijkstra(boards['2'][0], target, costs)
-    # utils.print_grid_color(tr)
-    # utils.print_grid_color(tm)
+        print(f"mundane costs for board {b}")
+        for m in mundane_costs[b].items():
+            print(m)
+        print(f"recursive costs for board {b}")
+        for r in recursive_costs[b].items():
+            print(r)
+        print('\n')
 
     return result
 
