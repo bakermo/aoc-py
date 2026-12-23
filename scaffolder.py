@@ -28,7 +28,7 @@ def scaffold_day(year, day, sim):
 
 
 def scaffold_all(sim):
-    for year in range(2015, 2026):
+    for year in range(2015, 2027):
         days = 25 if year < 2025 else 12
         for day in range(1, days + 1):
             scaffold_day(year, day, sim)
@@ -73,7 +73,7 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "-a", "--all", action="store_true",
-        required=False, help="Creates all valid days and years from 2015 to 2025 (inclusive)."
+        required=False, help="Creates all valid days and years from 2015 to 2026 (inclusive)."
     )
 
     args = parser.parse_args()
