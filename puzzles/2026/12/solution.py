@@ -44,7 +44,7 @@ def calc_path(grid: Sequence[Sequence[str]], startRow: int, startCol: int, targe
         seen.add((row, col))
 
         if row == targetRow and col == targetCol:
-            return count + 1, path
+            return count, path
 
         for d in [utils.Direction.UP, utils.Direction.DOWN, utils.Direction.RIGHT, utils.Direction.LEFT]:
             r, c = utils.get_next_pos(row, col, d)
@@ -99,7 +99,7 @@ def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, 
             if (r, c) == target and dir == targetDir:
                 cost += mundane_costs[nkey][(d, dir)][0]
                 #print(f"recursive path for map {key} ({startDir.name}, {targetDir.name}): {path} cost {cost}")
-                return (cost, path)# + 1
+                return (cost, path)
     
             v = utils.get_next_pos(r, c, dir)
             nr, nc = v
@@ -107,7 +107,7 @@ def dijkstra_recursive_map(rgrid: Sequence[Sequence[str]], startDir, targetDir, 
                 map = mundane_costs[nkey]
                 if (d, dir) in map:
                     #new_cost = cost + 1
-                    next_cost = map[(d, dir)][0]# + 1
+                    next_cost = map[(d, dir)][0] + 1
                     new_cost = cost + next_cost 
                     next_incoming = reorient(dir)
                     state = (v, next_incoming)
@@ -157,7 +157,6 @@ def recursive_dijkstra(rooms: dict[str, tuple], key, startDir, targetDir, depth,
          
     dist = {(start, startDir): 0}
 
-
     pq = [(0, start, startDir, [(start, 0)], '')]
     directions = [utils.Direction.DOWN, utils.Direction.UP, utils.Direction.LEFT, utils.Direction.RIGHT]
 
@@ -171,7 +170,7 @@ def recursive_dijkstra(rooms: dict[str, tuple], key, startDir, targetDir, depth,
             keys += tKey
             #print(f"{keys} {path}")
             if (d, targetDir) in recursive_dist_map[tKey]:
-                cost += recursive_dijkstra(rooms, tKey, d, targetDir, depth + 1, maxDepth, mundane_dist_map, recursive_dist_map, cache)[0]# + len(path) - 1#+ 1
+                cost += recursive_dijkstra(rooms, tKey, d, targetDir, depth + 1, maxDepth, mundane_dist_map, recursive_dist_map, cache)[0]
                 cache[(key, startDir, targetDir, depth)] = cost
 
                 return (cost, path)
@@ -192,10 +191,10 @@ def recursive_dijkstra(rooms: dict[str, tuple], key, startDir, targetDir, depth,
                     new_cost = math.inf
                     next_cost = math.inf
                     if cacheKey in cache:
-                        next_cost = cache[cacheKey]# + 1
+                        next_cost = cache[cacheKey] + 1
                         new_cost = cost + next_cost
                     else:
-                        next_cost = recursive_dijkstra(rooms, nKey, d, dir, depth + 1, maxDepth, mundane_dist_map, recursive_dist_map, cache)[0]# + 1
+                        next_cost = recursive_dijkstra(rooms, nKey, d, dir, depth + 1, maxDepth, mundane_dist_map, recursive_dist_map, cache)[0] + 1
                         new_cost = cost + next_cost
 
 
@@ -370,9 +369,11 @@ is_test = False
 # 885165143843762 incorrect as well
 # 885149132442878 incorreect as well
 
-# 900676207871750 someone else's on reddit
+# 900676207871750 someone else's on reddit\
+# my order of magnitude looks correct at least
+
 #886941768387303 and manually subtracting 1 from it before submitting is correct!
-# order of magnitude looks correct
+# 886941768387302 correct after fixing off by 1 issue!
 
 file_path = "sample.txt" if is_test else "input.txt"
 print(f"file: {file_path}")

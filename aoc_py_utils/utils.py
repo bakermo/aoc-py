@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from itertools import groupby
-from enum import Enum
+from enum import Enum, IntEnum
 from functools import wraps
 import time
 from typing import List, Mapping, NamedTuple
@@ -27,7 +27,7 @@ class Position(NamedTuple):
     col: int
 
 
-class Direction(Enum):
+class Direction(IntEnum):
     UP = 0
     RIGHT = 1
     DOWN = 2
@@ -110,7 +110,8 @@ DEFAULT_COLOR_MAP = {
     "#": Color.WHITE,  
     "@": Color.GREEN,  
     "X": Color.RED,  
-    "S": Color.YELLOW
+    "S": Color.YELLOW,
+    "O": Color.BLUE
 }
 RESET = "\033[0m"
 

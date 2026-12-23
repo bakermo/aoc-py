@@ -17,7 +17,7 @@ def calc_dist(grid: Sequence[Sequence[str]], startRow: int, startCol: int):
 
     while q:
 
-        current = q.pop()
+        current = q.popleft()
         row, col, count = current
         seen.add((row, col))
 
@@ -137,9 +137,9 @@ def simulate_board(grid: Sequence[Sequence[str]], instructions: str):
         r, c = bots[b]
         distances.append(calc_dist(grid, r, c))
 
-    print(f"starting distances: {distances} sum: {sum(distances)} max: {max(distances)} avg: {sum(distances) / len(distances)}")
-    utils.print_grid_color(grid)
-    __builtins__.input("continue?")
+    # print(f"starting distances: {distances} sum: {sum(distances)} max: {max(distances)} avg: {sum(distances) / len(distances)}")
+    # utils.print_grid_color(grid)
+    # __builtins__.input("continue?")
 
 
     moves = 0;
@@ -186,9 +186,9 @@ def part_two(input: Sequence[str]):
     result = 1
 
     regions = utils.get_multiple_grids(input)
-    # simulate_board(regions[0], "RRRRDLLLLDDDDRRUURRDD")
-    # simulate_board(regions[1], "DDRRRRDDLLDRDRRR")
-    # simulate_board(regions[2], "RRRLDLLDDDDRRDDRRRRUULLLUURRRRDDDD")
+    #simulate_board(regions[0], "RRRRDLLLLDDDDRRUURRDD")
+    #simulate_board(regions[1], "DDRRRRDDLLDRDRRR")
+    #simulate_board(regions[2], "RRRLDLLDDDDRRDDRRRRUULLLUURRRRDDDD")
 
     # this is a bit slow, takes 7 to 8 seconds even with caching
     # on the actual input. this is acceptable but I'd like to come 
