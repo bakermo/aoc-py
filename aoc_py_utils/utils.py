@@ -33,6 +33,9 @@ class Direction(IntEnum):
     DOWN = 2
     LEFT = 3
 
+def reorient(direction: Direction):
+    return Direction((direction.value + 2) % 4)
+
 
 class Cross:
     def __init__(self, row, col):
