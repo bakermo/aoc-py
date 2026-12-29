@@ -7,7 +7,8 @@ sys.path.append("../../../")
 from aoc_py_utils import utils
 from collections.abc import Sequence
 
-
+# These solutions are slow because of and iterating over a million
+# lights over and over. There is an opportunity to optimize this
 @utils.aoctimer("Part 1")
 def part_one(input: Sequence[str]):
     result = 0
