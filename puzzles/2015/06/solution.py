@@ -20,19 +20,24 @@ def part_one(input: Sequence[str]):
         end = parts[-1]
         er, ec = map(int, end.strip().split(','))
         #print(sr, sc, er, ec)
+        
         for r in range(sr, er + 1):
             for c in range(sc, ec + 1):
                 if 'turn on' in parts[0]:
-                    lights[r, c] = True
+                    if lights[r, c] == False:
+                        lights[r, c] = True
+                        result += 1
                 elif 'turn off' in parts[0]:
-                    lights[r, c] = False
+                    if lights[r, c] == True:
+                        lights[r, c] = False
+                        result -= 1
                 else:
-                    lights[r, c] = not lights[r, c]
-
-    #print(lights)
-    for l in lights:
-        if lights[l] == True:
-            result += 1
+                    if lights[r, c] == True:
+                        lights[r, c] = False
+                        result -= 1
+                    else:
+                        lights[r, c] = True
+                        result += 1
 
     return result
 
@@ -52,13 +57,14 @@ def part_two(input: Sequence[str]):
             for c in range(sc, ec + 1):
                 if 'turn on' in parts[0]:
                     lights[r, c] += 1
+                    result += 1
                 elif 'turn off' in parts[0]:
-                    lights[r, c] = max(lights[r, c] - 1, 0)
+                    if lights[r, c] > 0:
+                        lights[r, c] -= 1
+                        result -= 1
                 else:
                     lights[r, c] += 2
-
-    for l in lights:
-        result += lights[l]
+                    result += 2
     return result
 
 
